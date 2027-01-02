@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Sync a site.standard.publication record from JSON, using the goat login.
+#   standard-pub [-f pub.json] [-r rkey] [--apply]
+# Default: only show the diff. --apply: create or update, after a prompt.
+# The existing record is matched by url; pass -r to change a record's url.
+set -euo pipefail
+
+COL=site.standard.publication
+file="$(cd "$(dirname "$0")" && pwd)/pub.json" rkey="" apply=0
+die() { echo "error: $*" >&2; exit 1; }
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -f) file="${2:?-f needs a file}"; shift 2 ;;
+        -r) rkey="${2:?-r needs an rkey}"; shift 2 ;;
+        --apply) apply=1; shift ;;
+        -h|--help) sed -n '2,5s/^# //p' "$0"; exit 0 ;;
+        *) die "unknown option: $1" ;;
+    esac
+done
+
+jq -e --arg c "$COL" '."$type" == $c and (.name | type == "string" and . != "")
+    and (.url | type == "string" and test("^https?://.*[^/]$"))' "$file" >/dev/null \
+    || die "$file: need \$type $COL, name, and url without trailing slash"
+url=$(jq -r .url "$file")
+
+auth=$(goat account check-auth) || die "not logged in: goat account login"
+did=$(awk '/^DID:/{print $2}' <<<"$auth")
+[[ $did == did:* ]] || die "could not read DID from goat"
+
+live="{}" others=""
+if [[ -n $rkey ]]; then
+    live=$(goat get "at://$did/$COL/$rkey") || die "no record $rkey"
+else
+    list=$(goat record list --collection "$COL" "$did") || die "could not list records"
+    while read -r _ key _; do
+        [[ -n $key ]] || continue
+        rec=$(goat get "at://$did/$COL/$key") || die "could not read $key"
+        [[ $(jq -r '.url | rtrimstr("/")' <<<"$rec") == "$url" ]] || {
+            others+="  $key  $(jq -r '"\(.url)  (\(.name))"' <<<"$rec")"$'\n'
+            continue
+        }
+        [[ -z $rkey ]] || die "several records for $url; choose one with -r"
+        rkey=$key live=$rec
+    done <<<"$list"
+fi
+
+echo "account: $did"
+echo "url:     $url"
+if [[ -n $rkey ]]; then
+    echo "record:  $rkey (update)"
+    label="live"
+else
+    echo "record:  no match for this url, so a new one (create)"
+    [[ -z $others ]] || printf 'other records, left untouched:\n%s' "$others"
+    label="(no existing record)"
+fi
+
+if diff -u -L "$label" -L "$file" <(jq -S . <<<"$live") <(jq -S . "$file"); then
+    echo "up to date"
+    exit 0
+fi
+[[ $apply == 1 ]] || { echo "dry run; pass --apply to write"; exit 0; }
+
+read -r -p "Write this public record? [y/N] " ok
+[[ $ok == [yY] ]] || die "aborted"
+if [[ -n $rkey ]]; then
+    goat record update -r "$rkey" "$file"
+else
+    goat record create "$file"
+fi
+origin=$(sed -E 's#^(https?://[^/]+).*#\1#' <<<"$url")
+echo "Serve the record's at:// URI at $origin/.well-known/$COL${url#"$origin"}"

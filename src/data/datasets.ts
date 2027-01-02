@@ -53,7 +53,7 @@ export const article: Article = {
   publisher: {
     "@id": qualiaworksOrganization["@id"]!,
   },
-  url: "https://spotchi.github.io/site/blog/2025-05-27-agent-components/"
+  url: "https://spotchi.github.io/blog/2025-05-27-agent-components/"
 };
 
 export const datasets: (Dataset & { "@context"?: string })[] = [

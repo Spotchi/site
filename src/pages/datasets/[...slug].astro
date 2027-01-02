@@ -14,7 +14,7 @@ export async function getStaticPaths() {
 const { dataset } = Astro.props;
 
 if (!dataset) {
-  return Astro.redirect('/site/404');
+  return Astro.redirect('/404');
 }
 
 // Helper function to safely extract string values from SchemaValue

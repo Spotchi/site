@@ -4,7 +4,7 @@ title: "File Librarian: iterating your way to a useful agentic application"
 date: 2025-03-14 18:00:00
 tags: AI, project, agents
 use_math: false
-heroImage: '/site/filesystem-archi.png'
+heroImage: '/filesystem-archi.png'
 
 ---
 # Overview
