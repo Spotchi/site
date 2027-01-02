@@ -9,8 +9,17 @@ import rehypeKatex from "rehype-katex";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://spotchi.github.io/site",
-  base: 'site',
+  site: "https://spotchi.github.io",
+  // The site used to live under /site/: keep old links working.
+  redirects: {
+    "/site": "/",
+    "/site/about": "/about/",
+    "/site/ontology": "/ontology/",
+    "/site/blog": "/blog/",
+    "/site/blog/[...slug]": "/blog/[...slug]",
+    "/site/datasets": "/datasets/",
+    "/site/datasets/[...slug]": "/datasets/[...slug]",
+  },
   integrations: [mdx(), sitemap()],
   markdown: {
     processor: unified({

@@ -13,6 +13,11 @@ const blog = defineCollection({
 		date: z.date(),
 		updatedDate: z.coerce.date().optional(),
 		heroImage: z.string().optional(),
+		// AT-URI of this post's site.standard.document record, once published
+		documentUri: z
+			.string()
+			.regex(/^at:\/\/did:[a-z]+:[^/\s]+\/site\.standard\.document\/[^/\s]+$/)
+			.optional(),
 	}),
 });
 
